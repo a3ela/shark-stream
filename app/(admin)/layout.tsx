@@ -3,11 +3,8 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/auth";
 import AdminSidebar from "@/components/admin/sidebar";
-import { Roboto, Unbounded } from "next/font/google";
 import "../globals.css";
 
-const roboto = Roboto({ variable: "--font-roboto", weight: ["300", "400", "500", "700", "900"], subsets: ["latin"], display: "swap" });
-const unbounded = Unbounded({ variable: "--font-unbounded", weight: ["200", "300", "400", "500", "600", "700", "800", "900"], subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -35,7 +32,7 @@ export default async function AdminRootLayout({
   }
 
   return (
-    <html lang="en" className={`${roboto.variable} ${unbounded.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full font-sans bg-[var(--bg-primary)]">
       <div className="min-h-full">
         <ThemeProvider>

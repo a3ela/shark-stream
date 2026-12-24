@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-roboto);
-  --font-heading: var(--font-unbounded);
+  --font-sans: "Segoe UI", Arial, Helvetica, sans-serif;
+  --font-heading: "Arial Black", "Segoe UI", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 

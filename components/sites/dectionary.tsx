@@ -5,6 +5,7 @@ import CategorySidebar from "./category-sidebar";
 import SearchBar from "./search-bar";
 import SiteCard from "./site-card";
 import WarnBar from "../warnbar";
+import { filterCatalog, parseFavorites, toggleFavorite as toggleCatalogFavorite } from "@/lib/catalog";
 
 interface Category {
   _id: string;
@@ -41,48 +42,19 @@ export default function Dectionary({
   const [favorites, setFavorites] = useState<string[]>(() => {
     if (typeof window === "undefined") return [];
     const saved = localStorage.getItem("sharkstream-favorites");
-    return saved ? JSON.parse(saved) : [];
+    return parseFavorites(saved);
   });
 
   const toggleFavorite = useCallback((id: string) => {
     setFavorites((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((f) => f !== id)
-        : [...prev, id];
+      const next = toggleCatalogFavorite(prev, id);
       localStorage.setItem("sharkstream-favorites", JSON.stringify(next));
       return next;
     });
   }, []);
 
   const filteredSites = useMemo(() => {
-    let result = sites ?? [];
-
-    if (selectedCategory === "favorites") {
-      result = result.filter((s) => favorites.includes(s._id));
-    } else if (selectedCategory !== "all") {
-      result = result.filter((s) => {
-        const cat = s.category as { _id?: string } | string | null;
-        const catId = (
-          cat && typeof cat === "object" && "_id" in cat ? cat._id : cat
-        ) as string | undefined;
-
-        return String(catId) === String(selectedCategory);
-      });
-    }
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.url.toLowerCase().includes(q) ||
-          (s.quality && s.quality.toLowerCase().includes(q)) ||
-          (s.tags && s.tags.some((t) => t.toLowerCase().includes(q))) ||
-          (q === "no ads" && s.ads === "none"),
-      );
-    }
-
-    return result;
+    return filterCatalog(sites, selectedCategory, searchQuery, favorites);
   }, [sites, selectedCategory, searchQuery, favorites]);
 
   const sectionLabel = useMemo(() => {

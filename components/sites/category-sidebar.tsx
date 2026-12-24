@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+import { countByCategory } from "@/lib/catalog";
 import {
   LayoutGrid,
   Star,
@@ -55,6 +57,7 @@ export default function CategorySidebar({
   onSelect,
 }: CategorySidebarProps) {
   const totalCount = sites.length;
+  const categoryCounts = useMemo(() => countByCategory(sites), [sites]);
 
   return (
     <div className="w-full shrink-0 lg:w-56">
@@ -99,15 +102,7 @@ export default function CategorySidebar({
         {/* Categories */}
         {categories.map((cat) => {
           const Icon = slugIconMap[cat.slug];
-          const count = sites.filter((s) => {
-            const siteCat = s.category as { _id?: string } | string | null;
-            const catId = (
-              siteCat && typeof siteCat === "object" && "_id" in siteCat
-                ? siteCat._id
-                : siteCat
-            ) as string | undefined;
-            return String(catId) === String(cat._id);
-          }).length;
+          const count = categoryCounts.get(cat._id) ?? 0;
 
           return (
             <button

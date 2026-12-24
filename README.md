@@ -16,6 +16,18 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Testing
+
+Use Node.js 22.18 or newer to run the TypeScript catalog tests with the built-in Node.js test runner.
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+```
+
+The current suite covers catalog filtering, category counts, and favorite storage helpers. Add new test files to the `test` script as the suite grows.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

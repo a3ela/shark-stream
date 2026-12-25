@@ -37,6 +37,7 @@ export default function ThemeChanger() {
                   : "hover:bg-(--bg-glass-hover)/70"
               }`}
               aria-label={`Switch to ${theme.name} theme`}
+              aria-pressed={currentTheme === theme.id}
               title={theme.name}
             >
               <span
@@ -54,6 +55,9 @@ export default function ThemeChanger() {
       {/* Mobile: dropdown */}
       <div className="md:hidden">
         <button
+          type="button"
+          aria-label="Choose theme"
+          aria-expanded={dropdownOpen}
           onClick={() => setDropdownOpen(!dropdownOpen)}
           className="relative rounded-lg p-2 transition-colors hover:bg-(--bg-glass-hover)/70"
         >
@@ -68,6 +72,8 @@ export default function ThemeChanger() {
           <div className="absolute bottom-full right-0 z-50 mb-2 w-40 overflow-hidden rounded-xl border border-(--border-color) bg-(--bg-glass) shadow-xl shadow-(--shadow-color) backdrop-blur-sm">
             {Object.values(themes).map((theme) => (
               <button
+                type="button"
+                aria-pressed={currentTheme === theme.id}
                 key={theme.id}
                 onClick={() => {
                   changeTheme(theme.id);

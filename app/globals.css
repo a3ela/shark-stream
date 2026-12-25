@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+.app-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: visible;
+}
+
+.app-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @theme inline {
   --font-sans: "Segoe UI", Arial, Helvetica, sans-serif;
   --font-heading: "Arial Black", "Segoe UI", Arial, sans-serif;

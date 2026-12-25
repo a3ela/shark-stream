@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import SharkAIChat from "@/components/sites/shark-ai-chat";
+import ThemeBootstrap from "@/components/theme-bootstrap";
 import "../globals.css";
 
 
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head><ThemeBootstrap /></head>
       <body className="min-h-full flex flex-col font-sans bg-[var(--bg-primary)]">
         <ThemeProvider>
           <Navbar />

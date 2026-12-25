@@ -1,38 +1,26 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useEffect, useCallback } from "react";
+import { DEFAULT_THEME, resolveTheme, THEMES } from "@/lib/theme";
+import { readPreference, usePreference, writePreference } from "./preferences-store";
 
 const ThemeContext = createContext<{
   currentTheme: string;
-  themes: Record<string, { id: string; name: string; color: string }>;
+  themes: typeof THEMES;
   changeTheme: (id: string) => void;
 } | null>(null);
 
-const THEMES: Record<string, { id: string; name: string; color: string }> = {
-  blueish: { id: "blueish", name: "Azure", color: "#3b82f6" },
-  redish: { id: "redish", name: "Crimson", color: "#ef4444" },
-  purplish: { id: "purplish", name: "Violet", color: "#a855f7" },
-  greenish: { id: "greenish", name: "Emerald", color: "#10b981" },
-};
-
-function readSavedTheme(): string {
-  if (typeof window === "undefined") return "blueish";
-  const saved = localStorage.getItem("theme");
-  return saved && THEMES[saved] ? saved : "blueish";
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [currentTheme, setCurrentTheme] = useState(readSavedTheme);
+  const savedTheme = usePreference("theme", DEFAULT_THEME);
+  const currentTheme = resolveTheme(savedTheme);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", currentTheme);
-    localStorage.setItem("theme", currentTheme);
+    // Read the current preference so hydration preserves the pre-paint theme.
+    document.documentElement.dataset.theme = resolveTheme(readPreference("theme", DEFAULT_THEME));
   }, [currentTheme]);
 
   const changeTheme = useCallback((id: string) => {
-    if (THEMES[id]) {
-      setCurrentTheme(id);
-    }
+    if (Object.hasOwn(THEMES, id)) writePreference("theme", id);
   }, []);
 
   return (
@@ -44,8 +32,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
+  if (!context) throw new Error("useTheme must be used within a ThemeProvider");
   return context;
 }

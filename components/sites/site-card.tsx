@@ -2,19 +2,9 @@
 
 import { Bookmark, Check, ShieldCheck, Tv, Lock } from "lucide-react";
 import Image from "next/image";
+import type { PublicSite } from "@/lib/catalog";
 
-export interface SiteDoc {
-  _id: string;
-  name: string;
-  url: string;
-  logoUrl: string;
-  verified: boolean;
-  category: { _id: string; name: string; slug: string } | string;
-  ads?: "none" | "low" | "high";
-  quality?: string;
-  tags?: string[];
-  requiresLogin?: boolean;
-}
+export type SiteDoc = PublicSite;
 
 interface SiteCardProps {
   site: SiteDoc;
@@ -38,12 +28,16 @@ export default function SiteCard({
   onToggleFavorite,
 }: SiteCardProps) {
   return (
-    <a
-      href={site.url}
-      target="_blank"
-      rel="noopener noreferrer"
+    <article
       className="group relative flex flex-col justify-between overflow-hidden rounded border border-(--border-color) bg-(--bg-glass) transition-all duration-200 hover:border-(--primary)/30 hover:shadow-lg hover:shadow-(--primary)/5"
     >
+      <a
+        href={site.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Visit ${site.name} (opens in a new tab)`}
+        className="absolute inset-0 z-0 rounded focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-(--primary)"
+      />
       <div>
         {/* Top row */}
         <div className="flex items-center justify-between px-3 pt-3">
@@ -52,13 +46,11 @@ export default function SiteCard({
           </span>
 
           <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onToggleFavorite(site._id);
-            }}
-            className="p-1 transition-colors"
-            aria-label="Bookmark"
+            type="button"
+            onClick={() => onToggleFavorite(site._id)}
+            className="relative z-10 p-1 transition-colors"
+            aria-label={`Bookmark ${site.name}`}
+            aria-pressed={isFavorite}
           >
             <Bookmark
               className={`h-4 w-4 transition-colors ${
@@ -77,7 +69,7 @@ export default function SiteCard({
               width={100}
               height={100}
               src={site.logoUrl}
-              alt={site.name}
+              alt=""
               className="h-20 w-20 object-contain transition-transform duration-300 ease-out group-hover:scale-110"
             />
           ) : (
@@ -158,6 +150,6 @@ export default function SiteCard({
             ))}
         </div>
       </div>
-    </a>
+    </article>
   );
 }

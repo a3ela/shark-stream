@@ -2,11 +2,37 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   categoryId,
+  CATALOG_PAGE_SIZE,
+  cacheableCatalogPage,
   countByCategory,
+  escapeSearch,
   filterCatalog,
   parseFavorites,
+  normalizeCatalogPage,
   toggleFavorite,
 } from "../lib/catalog.ts";
+
+test("shared caching excludes search, favorites and deep pages", () => {
+  const query = { page: 1, category: "all", search: "", favorites: [] };
+  assert.equal(cacheableCatalogPage(query), 1);
+  assert.equal(cacheableCatalogPage({ ...query, page: 20 }), 20);
+  assert.equal(cacheableCatalogPage({ ...query, page: 21 }), null);
+  assert.equal(cacheableCatalogPage({ ...query, search: "anime" }), null);
+  assert.equal(cacheableCatalogPage({ ...query, category: "favorites", favorites: ["1"] }), null);
+});
+
+test("pagination clamps requested pages to available results", () => {
+  assert.deepEqual(normalizeCatalogPage(1, 0), { page: 1, totalPages: 1 });
+  assert.deepEqual(normalizeCatalogPage(9, CATALOG_PAGE_SIZE + 1), { page: 2, totalPages: 2 });
+  assert.deepEqual(normalizeCatalogPage(-2, 100), { page: 1, totalPages: 5 });
+  assert.deepEqual(normalizeCatalogPage(NaN, 100), { page: 1, totalPages: 5 });
+});
+
+test("search punctuation is matched literally", () => {
+  const pattern = new RegExp(escapeSearch("movie (4K)+ [HD]"), "i");
+  assert.ok(pattern.test("Movie (4k)+ [HD]"));
+  assert.equal(pattern.test("movie 444K HD"), false);
+});
 
 const sites = [
   { _id: "1", name: "Moon Cinema", url: "https://moon.example", category: { _id: "movies" }, ads: "none", quality: "1080p", tags: ["Films"] },

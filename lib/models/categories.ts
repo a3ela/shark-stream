@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from "mongoose";
+import { databaseIndexes } from "@/lib/db-indexes.mjs";
 
 export interface ICategory extends Document {
   name: string;
@@ -14,7 +15,7 @@ export interface ICategory extends Document {
 const CategorySchema: Schema = new Schema<ICategory>(
   {
     name: { type: String, required: true },
-    slug: { type: String, required: true, unique: true },
+    slug: { type: String, required: true },
     description: { type: String, required: true },
     icon: { type: String, required: true },
     showEmpty: { type: Boolean, default: true },
@@ -22,6 +23,10 @@ const CategorySchema: Schema = new Schema<ICategory>(
   },
   { timestamps: true },
 );
+
+for (const index of databaseIndexes.categories) {
+  CategorySchema.index(index.key, index.unique ? { unique: true } : {});
+}
 
 export default mongoose.models.Category ||
   mongoose.model<ICategory>("Category", CategorySchema);

@@ -1,7 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
-import { countByCategory } from "@/lib/catalog";
 import {
   LayoutGrid,
   Star,
@@ -23,14 +21,10 @@ interface Category {
   icon: string;
 }
 
-interface SiteDoc {
-  _id: string;
-  category: { _id: string } | string;
-}
-
 interface CategorySidebarProps {
   categories: Category[];
-  sites: SiteDoc[];
+  categoryCounts: Record<string, number>;
+  totalCount: number;
   selectedCategory: string;
   onSelect: (id: string) => void;
 }
@@ -52,13 +46,11 @@ const slugIconMap: Record<
 
 export default function CategorySidebar({
   categories,
-  sites,
+  categoryCounts,
+  totalCount,
   selectedCategory,
   onSelect,
 }: CategorySidebarProps) {
-  const totalCount = sites.length;
-  const categoryCounts = useMemo(() => countByCategory(sites), [sites]);
-
   return (
     <div className="w-full shrink-0 lg:w-56">
       <div className="mb-5 flex items-center justify-between">
@@ -70,9 +62,11 @@ export default function CategorySidebar({
         </span>
       </div>
 
-      <nav className="space-y-1">
+      <nav className="space-y-1" aria-label="Directory categories">
         {/* All */}
         <button
+          type="button"
+          aria-pressed={selectedCategory === "all"}
           onClick={() => onSelect("all")}
           className={`flex w-full items-center gap-3 px-3 rounded py-2.5 text-sm font-medium transition-colors ${
             selectedCategory === "all"
@@ -86,6 +80,8 @@ export default function CategorySidebar({
 
         {/* Favorites */}
         <button
+          type="button"
+          aria-pressed={selectedCategory === "favorites"}
           onClick={() => onSelect("favorites")}
           className={`flex w-full items-center gap-3 px-3 rounded py-2.5 text-sm font-medium transition-colors ${
             selectedCategory === "favorites"
@@ -102,10 +98,12 @@ export default function CategorySidebar({
         {/* Categories */}
         {categories.map((cat) => {
           const Icon = slugIconMap[cat.slug];
-          const count = categoryCounts.get(cat._id) ?? 0;
+          const count = categoryCounts[cat._id] ?? 0;
 
           return (
             <button
+              type="button"
+              aria-pressed={selectedCategory === cat._id}
               key={cat._id}
               onClick={() => onSelect(cat._id)}
               className={`flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm font-medium transition-colors ${

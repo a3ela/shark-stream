@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from "mongoose";
+import { databaseIndexes } from "@/lib/db-indexes.mjs";
 
 export interface ISite extends Document {
   name: string;
@@ -36,6 +37,10 @@ const siteSchema: Schema = new Schema<ISite>(
   },
   { timestamps: true },
 );
+
+for (const index of databaseIndexes.sites) {
+  siteSchema.index(index.key);
+}
 
 export default mongoose.models.Site ||
   mongoose.model<ISite>("Site", siteSchema);

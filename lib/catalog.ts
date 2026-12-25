@@ -8,6 +8,45 @@ export interface CatalogEntry {
   tags?: string[];
 }
 
+export interface PublicSite extends CatalogEntry {
+  category: { _id: string; name: string; slug: string } | string | null;
+  logoUrl: string;
+  verified: boolean;
+  requiresLogin?: boolean;
+}
+
+export const CATALOG_PAGE_SIZE = 24;
+
+export interface CatalogPage {
+  sites: PublicSite[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface CatalogQuery {
+  page: number;
+  category: string;
+  search: string;
+  favorites: string[];
+}
+
+export function cacheableCatalogPage(query: CatalogQuery): number | null {
+  const page = Math.max(1, Math.floor(query.page) || 1);
+  if (query.search.trim() || query.category === "favorites" || page > 20) return null;
+  return page;
+}
+
+export function normalizeCatalogPage(page: number, total: number) {
+  const totalPages = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
+  const safePage = Number.isFinite(page) ? Math.floor(page) : 1;
+  return { page: Math.min(totalPages, Math.max(1, safePage)), totalPages };
+}
+
+export function escapeSearch(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function categoryId(category: CatalogEntry["category"]): string | null {
   if (category === null) return null;
   return typeof category === "string" ? category : category._id;

@@ -29,6 +29,7 @@ async function connectDB() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      autoIndex: process.env.NODE_ENV !== "production",
       serverSelectionTimeoutMS: 10_000,
       connectTimeoutMS: 10_000,
     };

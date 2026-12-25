@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/providers/theme-provider";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/auth";
 import AdminSidebar from "@/components/admin/sidebar";
+import ThemeBootstrap from "@/components/theme-bootstrap";
 import "../globals.css";
 
 
@@ -32,7 +33,8 @@ export default async function AdminRootLayout({
   }
 
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head><ThemeBootstrap /></head>
       <body className="min-h-full font-sans bg-[var(--bg-primary)]">
       <div className="min-h-full">
         <ThemeProvider>

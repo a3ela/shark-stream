@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useCallback } from "react";
+import { useLatestRequest } from "@/components/admin/use-latest-request";
 import { DataTable, Pagination } from "@/components/admin/data-table";
 import Modal from "@/components/admin/modal";
 import { getPaginatedUsers, updateUserRole, createUser } from "@/lib/actions/admin";
@@ -32,7 +33,7 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const { run, loading, error: loadError } = useLatestRequest();
   const [isPending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -43,16 +44,8 @@ export default function UsersPage() {
   const [addForm, setAddForm] = useState(EMPTY_USER_FORM);
 
   const fetchData = useCallback(async (p: number, q: string, role: string) => {
-    setLoading(true);
-    try {
-      const result = await getPaginatedUsers(p, 10, q, role);
-      setData(result);
-    } catch (error) {
-      setNotice({ type: "error", text: error instanceof Error ? error.message : "Could not load users." });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await run(() => getPaginatedUsers(p, 10, q, role), setData);
+  }, [run]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void fetchData(page, search, roleFilter), search ? 250 : 0);
@@ -132,6 +125,7 @@ export default function UsersPage() {
 
   return (
     <div className="admin-page">
+      {loadError && <p role="alert" className="admin-notice admin-notice--error">{loadError}</p>}
       <div className="admin-page__header">
         <div>
           <p className="admin-eyebrow"><Users size={14} /> Access & accounts</p>

@@ -53,13 +53,15 @@ export default function AdminSidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="admin-sidebar__nav">
+      <nav className="admin-sidebar__nav" aria-label="Admin navigation">
         {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
           const active = isActive(href, exact);
           return (
             <Link
               key={href}
               href={href}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
               className={`admin-sidebar__nav-item ${active ? "admin-sidebar__nav-item--active" : ""}`}
               title={collapsed ? label : undefined}
             >
@@ -75,7 +77,7 @@ export default function AdminSidebar() {
 
       {/* Footer */}
       <div className="admin-sidebar__footer">
-        <Link href="/" className="admin-sidebar__back-link" title={collapsed ? "Back to site" : undefined}>
+        <Link href="/" className="admin-sidebar__back-link" aria-label="Back to site" title={collapsed ? "Back to site" : undefined}>
           <ChevronLeft size={16} />
           {!collapsed && <span>Back to site</span>}
         </Link>

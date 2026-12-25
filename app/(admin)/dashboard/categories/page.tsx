@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useCallback } from "react";
+import { useLatestRequest } from "@/components/admin/use-latest-request";
 import { DataTable, Pagination } from "@/components/admin/data-table";
 import Modal from "@/components/admin/modal";
 import {
@@ -40,7 +41,7 @@ export default function CategoriesPage() {
   }>({ items: [], total: 0, page: 1, totalPages: 1 });
 
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const { run, loading, error: loadError } = useLatestRequest();
   const [isPending, startTransition] = useTransition();
 
   // Modal state
@@ -51,11 +52,8 @@ export default function CategoriesPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const fetchData = useCallback(async (p: number) => {
-    setLoading(true);
-    const result = await getPaginatedCategories(p, 10);
-    setData(result);
-    setLoading(false);
-  }, []);
+    await run(() => getPaginatedCategories(p, 10), setData);
+  }, [run]);
 
   useEffect(() => {
     void (async () => { await fetchData(page); })();
@@ -144,6 +142,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="admin-page">
+      {loadError && <p role="alert" className="admin-notice admin-notice--error">{loadError}</p>}
       <div className="admin-page__header">
         <div>
           <h1 className="admin-page__title">Categories</h1>

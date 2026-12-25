@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useCallback } from "react";
+import { useLatestRequest } from "@/components/admin/use-latest-request";
 import { DataTable, Pagination } from "@/components/admin/data-table";
 import Modal from "@/components/admin/modal";
 import ImageDropzone from "@/components/admin/image-dropzone";
@@ -58,7 +59,7 @@ export default function SitesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { run, loading, error: loadError } = useLatestRequest();
   const [isPending, startTransition] = useTransition();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -100,15 +101,14 @@ export default function SitesPage() {
   }
 
   const fetchData = useCallback(async (p: number, q: string) => {
-    setLoading(true);
-    const [siteResult, catResult] = await Promise.all([
+    await run(() => Promise.all([
       getPaginatedSites(p, 10, q),
       getPaginatedCategories(1, 100),
-    ]);
-    setData(siteResult);
-    setCategories(catResult.items);
-    setLoading(false);
-  }, []);
+    ]), ([siteResult, catResult]) => {
+      setData(siteResult);
+      setCategories(catResult.items);
+    });
+  }, [run]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void fetchData(page, search), search ? 250 : 0);
@@ -270,6 +270,7 @@ export default function SitesPage() {
 
   return (
     <div className="admin-page">
+      {loadError && <p role="alert" className="admin-notice admin-notice--error">{loadError}</p>}
       <div className="admin-page__header">
         <div>
           <p className="admin-eyebrow"><span className="admin-status-dot" /> Catalog / Directory</p>

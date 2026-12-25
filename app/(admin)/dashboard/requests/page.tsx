@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition, useCallback } from "react";
 import { useLatestRequest } from "@/components/admin/use-latest-request";
 import { DataTable, Pagination } from "@/components/admin/data-table";
 import Modal from "@/components/admin/modal";
+import ImageDropzone from "@/components/admin/image-dropzone";
 import {
   getPaginatedRequests,
   updateRequestStatus,
@@ -92,6 +93,7 @@ export default function RequestsPage() {
   // Admin editable fields for approve modal
   const [editForm, setEditForm] = useState({
     name: "",
+    logoUrl: "",
     categoryId: "",
     ads: "none" as "none" | "low" | "high",
     quality: "1080p",
@@ -143,6 +145,7 @@ export default function RequestsPage() {
     setNotes(req.notes || "");
     setEditForm({
       name: req.name,
+      logoUrl: "",
       categoryId: req.categoryId?._id ?? categories[0]?._id ?? "",
       ads: req.aiMetadata?.ads ?? "none",
       quality: req.aiMetadata?.quality ?? "1080p",
@@ -175,6 +178,7 @@ export default function RequestsPage() {
       );
       setEditForm({
         name: aiResult.name || req.name,
+        logoUrl: "",
         categoryId: aiResult.categoryId || req.categoryId?._id || "",
         ads: aiResult.ads,
         quality: aiResult.quality,
@@ -205,6 +209,7 @@ export default function RequestsPage() {
           actionType === "approve"
             ? {
                 name: editForm.name,
+                logoUrl: editForm.logoUrl,
                 category: editForm.categoryId,
                 ads: editForm.ads,
                 quality: editForm.quality,
@@ -227,6 +232,18 @@ export default function RequestsPage() {
 
   const columns = [
     { key: "name", label: "Site Name" },
+    {
+      key: "submittedByEmail",
+      label: "Email",
+      render: (row: SiteRequest) =>
+        row.submittedByEmail ? (
+          <a href={`mailto:${row.submittedByEmail}`} className="admin-link">
+            {row.submittedByEmail}
+          </a>
+        ) : (
+          <span className="admin-badge admin-badge--muted">—</span>
+        ),
+    },
     {
       key: "url",
       label: "URL",
@@ -440,6 +457,16 @@ export default function RequestsPage() {
                   onChange={(e) =>
                     setEditForm((f) => ({ ...f, name: e.target.value }))
                   }
+                />
+              </div>
+
+              <div className="admin-form__row">
+                <ImageDropzone
+                  value={editForm.logoUrl}
+                  onChange={(url) =>
+                    setEditForm((f) => ({ ...f, logoUrl: url }))
+                  }
+                  label="Site Logo"
                 />
               </div>
 

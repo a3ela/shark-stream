@@ -5,7 +5,7 @@ import Site from "@/lib/models/sites";
 import SiteRequest from "@/lib/models/siteRequest";
 import { revalidatePath, updateTag } from "next/cache";
 import { CATALOG_CACHE_TAG } from "@/lib/catalog-data";
-import { requiredText, objectId, paging, requireAdmin } from "@/lib/actions/admin/shared";
+import { requiredText, validUrl, objectId, paging, requireAdmin } from "@/lib/actions/admin/shared";
 
 // ─── Site Requests ───────────────────────────────────────────────────────────
 
@@ -44,6 +44,7 @@ export async function updateRequestStatus(
   notes?: string,
   customSiteData?: {
     name?: string;
+    logoUrl?: string;
     category?: string;
     ads?: "none" | "low" | "high";
     quality?: string;
@@ -73,7 +74,7 @@ export async function updateRequestStatus(
         await Site.create({
           name: customSiteData?.name || request.name,
           url: request.url,
-          logoUrl: "",
+          logoUrl: customSiteData?.logoUrl ? validUrl(customSiteData.logoUrl) : "",
           category: customSiteData?.category || request.categoryId,
           verified: true,
           ads: customSiteData?.ads || request.aiMetadata?.ads || "none",

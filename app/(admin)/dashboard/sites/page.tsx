@@ -289,55 +289,73 @@ export default function SitesPage() {
         </button>
       </div>
 
-      <div className="admin-sites-toolbar">
-        <div><strong>Site directory</strong><span>Find and maintain listings in your catalog.</span></div>
-        <div className="admin-search">
-          <Search size={16} aria-hidden="true" />
-          <label className="sr-only" htmlFor="admin-site-search">Search sites</label>
-          <input id="admin-site-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search site name or URL" />
-          {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear site search"><X size={15} /></button>}
+      <section className="admin-user-panel">
+        <div className="admin-user-toolbar">
+          <div className="admin-user-toolbar__copy">
+            <h2>Site directory</h2>
+            <p>Find and maintain listings in your catalog.</p>
+          </div>
+          <div className="admin-user-controls">
+            <div className="admin-search">
+              <Search size={16} aria-hidden="true" />
+              <label className="sr-only" htmlFor="admin-site-search">Search sites</label>
+              <input
+                id="admin-site-search"
+                name="site-search"
+                type="search"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                placeholder="Search site name or URL"
+              />
+              {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear site search"><X size={15} /></button>}
+            </div>
+          </div>
         </div>
-      </div>
 
-      {loading ? (
-        <div className="admin-loading">
-          <Loader2 size={32} className="admin-loading__spinner" />
-        </div>
-      ) : (
-        <>
-          <DataTable
-            columns={columns}
-            data={data.items}
-            keyField="_id"
-            emptyMessage="No sites found. Add one to get started."
-            actions={(row) => (
-              <div className="admin-actions">
-                <button
-                  id={`edit-site-${row._id}-btn`}
-                  className="admin-action-btn admin-action-btn--edit"
-                  onClick={() => openEdit(row)}
-                  title="Edit"
-                >
-                  <Pencil size={15} />
-                </button>
-                <button
-                  id={`delete-site-${row._id}-btn`}
-                  className="admin-action-btn admin-action-btn--delete"
-                  onClick={() => openDelete(row)}
-                  title="Delete"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            )}
-          />
-          <Pagination
-            page={data.page}
-            totalPages={data.totalPages}
-            onPageChange={setPage}
-          />
-        </>
-      )}
+        {loading ? (
+          <div className="admin-loading admin-loading--table" aria-label="Loading sites" role="status">
+            <Loader2 size={32} className="admin-loading__spinner" />
+          </div>
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              data={data.items}
+              keyField="_id"
+              emptyMessage="No sites found. Add one to get started."
+              actions={(row) => (
+                <div className="admin-actions">
+                  <button
+                    id={`edit-site-${row._id}-btn`}
+                    className="admin-action-btn admin-action-btn--edit"
+                    onClick={() => openEdit(row)}
+                    title="Edit"
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    id={`delete-site-${row._id}-btn`}
+                    className="admin-action-btn admin-action-btn--delete"
+                    onClick={() => openDelete(row)}
+                    title="Delete"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              )}
+            />
+            <Pagination
+              page={data.page}
+              totalPages={data.totalPages}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+      </section>
 
       {/* Add / Edit Modal */}
       <Modal

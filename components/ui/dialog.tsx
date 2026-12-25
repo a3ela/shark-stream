@@ -26,6 +26,10 @@ export default function Dialog({
     };
   }, [open]);
 
+  // Keep closed dialog inputs out of the document so browsers do not
+  // include them when identifying visible form fields for autofill.
+  if (!open) return null;
+
   return (
     <dialog
       ref={ref}

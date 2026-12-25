@@ -157,7 +157,7 @@ export default function UsersPage() {
             <div className="admin-search">
               <Search size={16} aria-hidden="true" />
               <label className="sr-only" htmlFor="admin-user-search">Search users</label>
-              <input id="admin-user-search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name or email" />
+              <input id="admin-user-search" name="user-search" type="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name or email" />
               {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={15} /></button>}
             </div>
             <select aria-label="Filter users by role" className="admin-role-filter" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>

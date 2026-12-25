@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import CategorySidebar from "./category-sidebar";
 import SearchBar from "./search-bar";
 import SiteCard from "./site-card";
 import WarnBar from "../warnbar";
-import { filterCatalog, parseFavorites, toggleFavorite as toggleCatalogFavorite } from "@/lib/catalog";
+import { CATALOG_PAGE_SIZE, parseFavorites, toggleFavorite as toggleCatalogFavorite, type CatalogPage, type CatalogQuery } from "@/lib/catalog";
+import { getCatalogPage } from "@/lib/actions/sites";
+import { readPreference, usePreference, writePreference } from "@/providers/preferences-store";
 
 interface Category {
   _id: string;
@@ -14,48 +16,68 @@ interface Category {
   icon: string;
 }
 
-interface SiteDoc {
-  _id: string;
-  name: string;
-  url: string;
-  logoUrl: string;
-  verified: boolean;
-  category: { _id: string; name: string; slug: string } | string;
-  ads?: "none" | "low" | "high";
-  quality?: string;
-  tags?: string[];
-  requiresLogin?: boolean;
-  createdAt: string;
+interface DectionaryProps {
+  initialCatalog: CatalogPage;
+  categories: Category[];
+  categoryCounts: Record<string, number>;
 }
 
-interface DectionaryProps {
-  sites: SiteDoc[];
-  categories: Category[];
-}
+const noFavorites: string[] = [];
 
 export default function Dectionary({
-  sites = [],
+  initialCatalog,
   categories = [],
+  categoryCounts,
 }: DectionaryProps) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    const saved = localStorage.getItem("sharkstream-favorites");
-    return parseFavorites(saved);
-  });
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(() => ({
+    catalog: initialCatalog,
+    key: JSON.stringify({ page: 1, category: "all", search: "", favorites: [] }),
+  }));
+  const [error, setError] = useState<{ key: string; message: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const savedFavorites = usePreference("sharkstream-favorites", "[]");
+  const favorites = useMemo(() => parseFavorites(savedFavorites), [savedFavorites]);
 
   const toggleFavorite = useCallback((id: string) => {
-    setFavorites((prev) => {
-      const next = toggleCatalogFavorite(prev, id);
-      localStorage.setItem("sharkstream-favorites", JSON.stringify(next));
-      return next;
-    });
+    const previous = parseFavorites(readPreference("sharkstream-favorites", "[]"));
+    writePreference("sharkstream-favorites", JSON.stringify(toggleCatalogFavorite(previous, id)));
   }, []);
 
-  const filteredSites = useMemo(() => {
-    return filterCatalog(sites, selectedCategory, searchQuery, favorites);
-  }, [sites, selectedCategory, searchQuery, favorites]);
+  const queryFavorites = selectedCategory === "favorites" ? favorites : noFavorites;
+  const query = useMemo<CatalogQuery>(() => ({
+    page, category: selectedCategory, search: searchQuery.trim(), favorites: queryFavorites,
+  }), [page, selectedCategory, searchQuery, queryFavorites]);
+  const queryKey = JSON.stringify(query);
+  const loading = result.key !== queryKey && error?.key !== queryKey;
+
+  useEffect(() => {
+    if (result.key === queryKey) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void getCatalogPage(query).then((catalog) => {
+        if (!active) return;
+        setResult({ catalog, key: JSON.stringify({ ...query, page: catalog.page }) });
+        setPage(catalog.page);
+        setError(null);
+      }).catch(() => {
+        if (active) setError({ key: queryKey, message: "Could not load the directory. Please try again." });
+      });
+    }, query.search ? 250 : 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [query, queryKey, result.key, retry]);
+
+  function selectCategory(category: string) {
+    setSelectedCategory(category);
+    setPage(1);
+  }
+
+  function updateSearch(search: string) {
+    setSearchQuery(search);
+    setPage(1);
+  }
 
   const sectionLabel = useMemo(() => {
     if (selectedCategory === "all") return "All";
@@ -71,9 +93,10 @@ export default function Dectionary({
         <aside className="mb-6 lg:mb-0">
           <CategorySidebar
             categories={categories}
-            sites={sites}
+            categoryCounts={categoryCounts}
+            totalCount={initialCatalog.total}
             selectedCategory={selectedCategory}
-            onSelect={setSelectedCategory}
+            onSelect={selectCategory}
           />
         </aside>
 
@@ -88,20 +111,29 @@ export default function Dectionary({
                 Take your pick
               </h2>
               <p className="text-sm text-(--text-secondary)">
-                {filteredSites.length} results ready to explore
+                {loading ? "Loading results…" : `${result.catalog.total} results ready to explore`}
               </p>
             </div>
-            <SearchBar value={searchQuery} onChange={setSearchQuery} />
+            <SearchBar value={searchQuery} onChange={updateSearch} />
           </div>
     <WarnBar />
           {/* Card grid */}
-          {filteredSites.length > 0 ? (
+          {loading ? (
+            <p role="status" className="py-12 text-sm text-(--text-secondary)">Loading directory…</p>
+          ) : error?.key === queryKey ? (
+            <div role="alert" className="py-12 text-sm text-(--text-secondary)">
+              <p>{error.message}</p>
+              <button type="button" className="mt-3 underline" onClick={() => { setError(null); setRetry((n) => n + 1); }}>
+                Retry
+              </button>
+            </div>
+          ) : result.catalog.sites.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {filteredSites.map((site, i) => (
+              {result.catalog.sites.map((site, i) => (
                 <SiteCard
                   key={site._id}
                   site={site}
-                  index={i}
+                  index={(result.catalog.page - 1) * CATALOG_PAGE_SIZE + i}
                   isFavorite={favorites.includes(site._id)}
                   onToggleFavorite={toggleFavorite}
                 />
@@ -116,6 +148,19 @@ export default function Dectionary({
                 Try a different search or category.
               </p>
             </div>
+          )}
+          {!loading && error?.key !== queryKey && result.catalog.totalPages > 1 && (
+            <nav aria-label="Directory pages" className="mt-6 flex items-center justify-between gap-3 text-sm">
+              <button type="button" disabled={result.catalog.page <= 1} onClick={() => setPage(result.catalog.page - 1)}
+                className="rounded border border-(--border-color) px-4 py-2 disabled:opacity-40">
+                Previous
+              </button>
+              <span aria-live="polite">Page {result.catalog.page} of {result.catalog.totalPages}</span>
+              <button type="button" disabled={result.catalog.page >= result.catalog.totalPages} onClick={() => setPage(result.catalog.page + 1)}
+                className="rounded border border-(--border-color) px-4 py-2 disabled:opacity-40">
+                Next
+              </button>
+            </nav>
           )}
         </div>
       </div>

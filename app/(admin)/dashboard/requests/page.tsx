@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useCallback } from "react";
+import { useLatestRequest } from "@/components/admin/use-latest-request";
 import { DataTable, Pagination } from "@/components/admin/data-table";
 import Modal from "@/components/admin/modal";
 import {
@@ -38,6 +39,7 @@ interface SiteRequest {
   notes?: string;
   aiRecommendation?: "approved" | "rejected";
   aiReason?: string;
+  aiJob?: { status: "queued" | "running" | "completed" | "failed"; attempts: number };
   aiMetadata?: {
     ads?: "none" | "low" | "high";
     quality?: string;
@@ -79,7 +81,7 @@ export default function RequestsPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const { run, loading, error: loadError } = useLatestRequest();
   const [isPending, startTransition] = useTransition();
 
   const [actionTarget, setActionTarget] = useState<SiteRequest | null>(null);
@@ -98,29 +100,44 @@ export default function RequestsPage() {
   });
 
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchData = useCallback(
     async (p: number, filter: StatusFilter) => {
-      setLoading(true);
-      const [reqResult, catResult] = await Promise.all([
+      await run(() => Promise.all([
         getPaginatedRequests(p, 10, filter),
         getPaginatedCategories(1, 100),
-      ]);
-      setData(reqResult);
-      setCategories(catResult.items);
-      setLoading(false);
+      ]), ([reqResult, catResult]) => {
+        setData(reqResult);
+        setCategories(catResult.items);
+      });
     },
-    [],
+    [run],
   );
 
   useEffect(() => {
     void (async () => { await fetchData(page, statusFilter); })();
   }, [page, fetchData, statusFilter]);
 
+  const hasActiveJobs = data.items.some(
+    (request) => request.aiJob?.status === "queued" || request.aiJob?.status === "running",
+  );
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    let active = true;
+    const timer = window.setInterval(() => {
+      void getPaginatedRequests(page, 10, statusFilter)
+        .then((result) => { if (active) setData(result); })
+        .catch(() => { /* Retry on the next poll. */ });
+    }, 10_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [hasActiveJobs, page, statusFilter]);
+
   function openAction(
     req: SiteRequest,
     type: "approve" | "reject" | "delete",
   ) {
+    setActionError(null);
     setActionTarget(req);
     setActionType(type);
     setNotes(req.notes || "");
@@ -176,6 +193,8 @@ export default function RequestsPage() {
   function handleConfirm() {
     startTransition(async () => {
       if (!actionTarget) return;
+      setActionError(null);
+      try {
       if (actionType === "delete") {
         await deleteRequest(actionTarget._id);
       } else {
@@ -199,7 +218,10 @@ export default function RequestsPage() {
         );
       }
       setModalOpen(false);
-      fetchData(page, statusFilter);
+      await fetchData(page, statusFilter);
+      } catch (error) {
+        setActionError(error instanceof Error ? error.message : "Could not update the request.");
+      }
     });
   }
 
@@ -237,6 +259,13 @@ export default function RequestsPage() {
       label: "AI Advice",
       render: (row: SiteRequest) => (
         <div>
+          {row.aiJob && row.aiJob.status !== "completed" && (
+            <p className="mb-1 text-[11px] text-(--text-secondary)">
+              {row.aiJob.status === "failed"
+                ? `Analysis failed (${row.aiJob.attempts} attempts)`
+                : row.aiJob.status === "running" ? "Analysis running" : "Analysis queued"}
+            </p>
+          )}
           {row.aiRecommendation ? (
             <div className="flex flex-col gap-1 text-[11px]">
               <span
@@ -287,6 +316,7 @@ export default function RequestsPage() {
 
   return (
     <div className="admin-page">
+      {loadError && <p role="alert" className="admin-notice admin-notice--error">{loadError}</p>}
       <div className="admin-page__header">
         <div>
           <h1 className="admin-page__title">Site Requests</h1>
@@ -380,6 +410,7 @@ export default function RequestsPage() {
         size={actionType === "approve" ? "md" : "sm"}
       >
         <div className="admin-confirm">
+          {actionError && <p role="alert" className="admin-notice admin-notice--error">{actionError}</p>}
           <p className="admin-confirm__text">
             {actionType === "approve" && (
               <>

@@ -19,7 +19,7 @@ const siteSchema: Schema = new Schema<ISite>(
   {
     name: { type: String, required: true },
     url: { type: String, required: true },
-    logoUrl: { type: String, required: true, default: "" },
+    logoUrl: { type: String, default: "" },
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",

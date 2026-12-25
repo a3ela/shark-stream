@@ -1,48 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shark Stream
 
-## Getting Started
+Shark Stream is a searchable streaming-site directory built with Next.js, React, TypeScript, and MongoDB. It includes a public directory, favorites, AI-assisted recommendations, site requests, and an admin dashboard.
 
-First, run the development server:
+## Local development
+
+Use Node.js 22.18 or newer and npm.
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Configure the application environment before starting. MongoDB access uses `MONGODB_URL`, and AI features use `GEMINI_API_KEY`. Image uploads use the Cloudinary environment variables configured in `lib/actions/upload.ts`. The public site URL can be set with `NEXT_PUBLIC_SITE_URL`.
 
-## Testing
+Run the analysis worker in a second terminal to process new site requests.
 
-Use Node.js 22.18 or newer to run the TypeScript catalog tests with the built-in Node.js test runner.
+```bash
+npm run worker:analysis
+```
+
+The worker loads `.env` when present. It retries failed jobs up to three times and recovers expired worker leases. Existing requests without jobs can be analyzed from the dashboard.
+
+## Project layout
+
+| Directory | Purpose |
+| --- | --- |
+| `app/` | Public, sign-in, dashboard, and API routes |
+| `components/` | Directory cards, navigation, dialogs, chat, and admin UI |
+| `lib/actions/admin/` | Admin and submission actions by feature |
+| `lib/models/` | Mongoose schemas |
+| `lib/jobs/` | Analysis job state and execution |
+| `providers/` | Theme and browser preference handling |
+| `scripts/` | Worker and database maintenance commands |
+| `tests/` | Node.js unit tests |
+
+## Catalog and recommendations
+
+The directory loads 24 sites per page. Public pages, categories, and counts use a five-minute cache revalidation interval. Dashboard changes invalidate the catalog cache. Searches and favorites query MongoDB directly.
+
+AI chat retrieves up to 80 candidates and sends at most 12 ranked candidates to Gemini. The retrieval uses catalog metadata and keyword matching. Substring searches can still require collection scans.
+
+## Database indexes
+
+```bash
+npm run db:indexes
+npm run db:indexes -- --check
+npm run db:indexes -- --explain
+npm run db:indexes -- --apply
+```
+
+The first command prints the plan without connecting. `--check` compares indexes, and `--explain` reports query-planner stages. `--apply` creates missing indexes without dropping existing ones. Run the migration against the intended database before production deployment. Index creation consumes database resources, so schedule it appropriately.
+
+Production connections disable automatic index creation. The category slug index requires unique values.
+
+## Verification
 
 ```bash
 npm test
 npm run typecheck
 npm run lint
+npm run build
 ```
 
-The current suite covers catalog filtering, category counts, and favorite storage helpers. Add new test files to the `test` script as the suite grows.
+For environments where Turbopack cannot create Windows junctions, use `npx next build --webpack`. Tests cover catalog helpers, recommendation ranking, preferences, and simulated analysis jobs. Verify live database queries, worker processing, keyboard navigation, and browser hydration in staging.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+After a production build, run `npm run measure:build` to report uncompressed HTML and initial JavaScript file sizes for representative prerendered pages.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deployment
 
-## Learn More
+Deploy the web application and a supervised analysis worker with access to the same database and application environment. A serverless web deployment needs a separate worker service. Configure automatic worker restart and monitor its structured job events.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For multiple web instances, configure a shared Next.js cache handler when immediate catalog invalidation must propagate across instances. Direct database edits rely on time-based revalidation.

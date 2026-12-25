@@ -7,8 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/catalog.test.mjs",
-    "typecheck": "tsc --noEmit --incremental false"
+    "test": "node --test tests/catalog.test.mjs tests/site-analysis.test.mjs tests/recommendations.test.mjs tests/preferences.test.mjs",
+    "typecheck": "tsc --noEmit --incremental false",
+    "worker:analysis": "node --env-file-if-exists=.env scripts/site-analysis-worker.mjs",
+    "db:indexes": "node --env-file-if-exists=.env scripts/db-indexes.mjs",
+    "measure:build": "node scripts/build-sizes.mjs"
   },
   "dependencies": {
     "@better-auth/infra": "^0.4.17",
